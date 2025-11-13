@@ -1,0 +1,1 @@
+quizdaxparapraticar.netlify.app
