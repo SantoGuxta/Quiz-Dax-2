@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>100 Perguntas DAX — SantoGuxta</title>
+  <style>
+    /* ---- Theme variables (light default) ---- */
+    :root{
+      --bg-color: #f4f6f8;
+      --text-color: #111827;
+      --card-bg: #ffffff;
+      --muted: #6b7280;
+      --primary: #1e88e5;
+      --accent: #2563eb;
+      --shadow: rgba(2,6,23,0.06);
+      --glass: rgba(255,255,255,0.6);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      --radius: 12px;
+      --max-width: 1100px;
+    }
+
+    [data-theme="dark"]{
+      --bg-color: #0b1220;
+      --text-color: #e6eef8;
+      --card-bg: #0f1724;
+      --muted: #9aa6bd;
+      --primary: #64b5f6;
+      --accent: #4f9be6;
+      --shadow: rgba(0,0,0,0.6);
+      --glass: rgba(255,255,255,0.02);
+    }
+
+    [data-theme="gray"]{
+      --bg-color: #e6e9ec;
+      --text-color: #0f1724;
+      --card-bg: #f5f7f8;
+      --muted: #394249;
+      --primary: #607d8b;
+      --accent: #546e76;
+      --shadow: rgba(0,0,0,0.08);
+      --glass: rgba(0,0,0,0.02);
+    }
+
+    /* ---- Base layout ---- */
+    html,body{height:100%}
+    body{
+      margin:0;
+      min-height:100%;
+      background: radial-gradient(circle at 10% 10%, rgba(30,136,229,0.03), transparent 10%),
+                  linear-gradient(180deg, transparent, rgba(2,6,23,0.02));
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding:28px 20px 60px;
+      display:flex;
+      justify-content:center;
+      font-size:15px;
+      transition: background-color .35s, color .35s;
+    }
+
+    .wrap{
+      width:100%;
+      max-width:var(--max-width);
+    }
+
+    /* ====== Fixed hybrid progress at top ====== */
+    #progress-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 10px;
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      padding: 10px;
+      background: transparent;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    #progress-inner {
+      width: calc(100% - 40px);
+      max-width: var(--max-width);
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      overflow: hidden;
+      position: relative;
+      pointer-events: auto;
+      border: 1px solid rgba(0,0,0,0.04);
+      backdrop-filter: blur(4px);
+    }
+    /* scroll layer (base) */
+    #scroll-fill {
+      position: absolute;
+      left: 0; top:0; bottom:0;
+      width: 0%;
+      transform-origin: left center;
+      transition: width 120ms linear;
+      background: linear-gradient(90deg, rgba(30,136,229,0.18), rgba(30,136,229,0.26));
+      z-index: 1;
+    }
+    /* answer layer (foreground) */
+    #answer-fill {
+      position: absolute;
+      left: 0; top:0; bottom:0;
+      width: 0%;
+      transform-origin: left center;
+      transition: width 300ms ease;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      box-shadow: 0 6px 16px rgba(34, 119, 202, 0.18);
+      z-index: 2;
+    }
+    /* small pill that shows percentages on the right of the bar */
+    #progress-badges {
+      position: absolute;
+      right: 8px;
+      top: -26px;
+      display:flex;
+      gap:8px;
+      font-size:12px;
+      z-index: 99999;
+      color:var(--muted);
+      align-items:center;
+      pointer-events:none;
+    }
+    #progress-badges .badge { background: var(--card-bg); border-radius:999px; padding:4px 8px; box-shadow:0 6px 14px rgba(0,0,0,0.06); color:var(--muted); font-weight:700; }
+
+    /* make room for fixed bar */
+    .spacer-for-topbar { height: 46px; }
+
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      margin-bottom:18px;
+    }
+
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+
+    .brand h1{
+      margin:0;
+      font-size:20px;
+      color:var(--accent);
+      letter-spacing:-0.2px;
+    }
+    .brand p{margin:0;font-size:13px;color:var(--muted)}
+
+    .top-controls{
+      margin-left:auto;
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .theme-switcher button{
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent);
+      border: 1px solid rgba(0,0,0,0.06);
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      color:var(--text-color);
+      box-shadow: 0 6px 18px var(--shadow);
+    }
+
+    .theme-switcher button:hover{transform:translateY(-2px)}
+
+    main.container{
+      margin-top:12px;
+      background: linear-gradient(180deg, var(--card-bg), var(--card-bg));
+      border-radius: calc(var(--radius) - 2px);
+      padding:18px;
+      box-shadow: 0 10px 30px var(--shadow);
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+
+    .meta{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-bottom:14px;
+    }
+
+    .meta .note{
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    button.primary{
+      background:linear-gradient(180deg,var(--primary), var(--accent));
+      color:#fff;
+      border:0;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    button.ghost{
+      background:transparent;
+      border:1px solid rgba(0,0,0,0.06);
+      padding:10px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+    }
+    button.warn{
+      background:#ef4444;color:#fff;border:0;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:700;
+    }
+
+    /* blocks & questions */
+    .blocks {margin-top:18px;display:grid;grid-template-columns:1fr;gap:12px}
+    .block{
+      border-radius:10px;
+      padding:12px;
+      background: linear-gradient(180deg,var(--glass),transparent);
+      border:1px solid rgba(0,0,0,0.03);
+    }
+    .block h2{margin:0 0 8px 0;font-size:16px;color:var(--accent)}
+    .block .note{font-size:13px;color:var(--muted);margin-bottom:8px}
+
+    .q{padding:10px;border-radius:8px;margin-bottom:8px;background:linear-gradient(180deg,transparent,transparent);display:block}
+    .q strong{display:block;margin-bottom:8px}
+    .choices{display:flex;gap:10px;flex-wrap:wrap}
+    label.choice{
+      display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:6px;border:1px solid rgba(0,0,0,0.04);cursor:pointer;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      min-width:140px;
+    }
+    label.choice input{transform:scale(1.05);margin-right:6px}
+
+    .score-row{display:flex;gap:12px;align-items:center;margin-top:8px}
+    .block-score{margin-left:auto;font-weight:800;color:var(--accent)}
+
+    /* output */
+    #output{margin-top:10px}
+    .results{background:linear-gradient(180deg, rgba(34,197,94,0.06), transparent);padding:12px;border-radius:8px;font-weight:600}
+    .answerKey{margin-top:10px;font-size:13px;color:var(--muted);white-space:pre-wrap}
+
+    footer{margin-top:16px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .footer a {color:var(--accent);text-decoration:none;font-weight:700}
+
+    /* responsive */
+    @media(min-width:900px){ .blocks{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:640px){
+      body{padding:14px}
+      .choices{flex-direction:column}
+      label.choice{min-width:unset;width:100%}
+      #progress-inner{width:calc(100% - 24px)}
+      #progress-badges { display: none; }
+    }
+
+  </style>
+</head>
+<body data-theme="light">
+  <!-- HYBRID PROGRESS BAR -->
+  <div id="progress-wrap" aria-hidden="true">
+    <div id="progress-inner" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de página e respostas">
+      <div id="scroll-fill"></div>
+      <div id="answer-fill"></div>
+      <div id="progress-badges">
+        <div class="badge" id="badge-scroll">Scroll: 0%</div>
+        <div class="badge" id="badge-answer">Respondidas: 0%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- spacer so content doesn't go under the fixed bar -->
+  <div class="spacer-for-topbar"></div>
+
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>100 Perguntas DAX — SantoGuxta</h1>
+        <p>10 blocos de 10 — pratique DAX com feedback por bloco</p>
+      </div>
+
+      <div class="top-controls">
+        <div class="theme-switcher" role="toolbar" aria-label="Temas">
+          <button onclick="setTheme('light')" title="Claro">🌞 Claro</button>
+          <button onclick="setTheme('gray')" title="Cinza">🌫️ Cinza</button>
+          <button onclick="setTheme('dark')" title="Escuro">🌙 Escuro</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container" role="main">
+      <div class="meta">
+        <div class="note">Responda cada pergunta escolhendo A–E. A barra no topo é híbrida: fundo = scroll; camada superior = respostas.</div>
+        <div style="margin-left:auto;min-width:280px">
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="flex:1">
+              <div id="progress-text" style="font-weight:700;font-size:13px">Progresso: 0 de 100</div>
+            </div>
+
+            <div class="controls" style="margin-left:12px">
+              <button id="calcBtn" class="primary" type="button">Calcular notas</button>
+              <button id="resetBtn" class="ghost" type="button">Limpar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Blocks container -->
+      <form id="quizForm" class="blocks" autocomplete="off" onsubmit="return false"></form>
+
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+        <button id="showAnswers" class="ghost" type="button">Mostrar/ocultar gabarito</button>
+        <div id="finalResult" style="margin-left:auto;font-weight:800"></div>
+      </div>
+
+      <div id="output"></div>
+
+    </main>
+
+    <footer>
+      <div>© 2025 Quiz DAX — Todos os direitos reservados.</div>
+      <div><a href="https://github.com/SantoGuxta" target="_blank" rel="noopener">SantoGuxta · GitHub</a></div>
+    </footer>
+  </div>
+
+<script>
+/* ========== Perguntas (100) ========== */
+const questions = [
+  {id:1, q:"O que significa DAX?", choices:["Data Application XML","Data Analysis Expressions","Dynamic Access eXchange","Database Action eXtension","Data Analytics Xpress"], answer:"B"},
+  {id:2, q:"Onde o DAX é utilizado?", choices:["Apenas no Excel","Apenas no SQL Server","No Power BI, Power Pivot e Analysis Services","No Access","No Visual Studio"], answer:"C"},
+  {id:3, q:"Qual destas funções DAX retorna a soma de uma coluna?", choices:["AVERAGE()","COUNT()","MAX()","SUM()","ADD()"], answer:"D"},
+  {id:4, q:"O que a função CALCULATE() faz?", choices:["Cria uma tabela temporária","Altera o contexto de filtro e avalia uma expressão","Soma todas as colunas de uma tabela","Filtra apenas linhas nulas","Retorna valores únicos"], answer:"B"},
+  {id:5, q:"A função FILTER() serve para:", choices:["Criar uma coluna nova","Retornar apenas valores únicos","Retornar uma tabela com linhas que atendem a uma condição","Contar valores","Alterar o tipo de dado"], answer:"C"},
+  {id:6, q:"O que faz a função RELATED()?", choices:["Cria relacionamentos automaticamente","Busca valores de uma tabela relacionada","Conta o número de relações","Filtra valores duplicados","Cria uma nova relação de dados"], answer:"B"},
+  {id:7, q:"Qual dessas funções retorna a média de uma coluna?", choices:["AVERAGE()","SUM()","MIN()","COUNTROWS()","DISTINCT()"], answer:"A"},
+  {id:8, q:"O que faz a função DISTINCTCOUNT()?", choices:["Conta todas as linhas","Conta apenas valores nulos","Conta valores distintos em uma coluna","Retorna valores duplicados","Soma os valores únicos"], answer:"C"},
+  {id:9, q:"Qual é o resultado de YEAR(TODAY())?", choices:["Retorna o mês atual","Retorna o dia atual","Retorna o ano atual","Retorna a data completa","Retorna o horário atual"], answer:"C"},
+  {id:10, q:"Qual função DAX é usada para criar uma tabela virtual em uma medida?", choices:["ADDCOLUMNS()","CALCULATE()","CONCATENATE()","MAXX()","LOOKUPVALUE()"], answer:"A"},
+  {id:11, q:"Qual função DAX retorna o valor máximo de uma coluna?", choices:["MAX()","TOP()","MAXX()","VALUE()","SUM()"], answer:"A"},
+  {id:12, q:"Qual é a diferença entre SUM() e SUMX()?", choices:["Nenhuma diferença","SUMX() permite aplicar uma expressão linha a linha antes de somar","SUM() é mais rápido que SUMX()","SUMX() só funciona em colunas de texto","SUM() ignora filtros"], answer:"B"},
+  {id:13, q:"A função ALL() é usada para:", choices:["Aplicar todos os filtros da tabela","Remover todos os filtros de uma tabela ou coluna","Criar uma nova tabela com todas as linhas","Contar linhas nulas","Unir tabelas relacionadas"], answer:"B"},
+  {id:14, q:"O que faz a função DIVIDE()?", choices:["Divide duas tabelas","Divide duas colunas e evita erro de divisão por zero","Cria uma nova coluna com valores duplicados","Divide filtros em duas partes","Retorna apenas valores distintos"], answer:"B"},
+  {id:15, q:"Qual dessas funções retorna o total acumulado (running total)?", choices:["SUM()","CALCULATE()","DATESYTD()","VALUES()","COUNTROWS()"], answer:"C"},
+  {id:16, q:"Qual função retorna a data mais recente em uma coluna de datas?", choices:["EARLIER()","MAX()","LASTDATE()","DATEVALUE()","NEXTDAY()"], answer:"B"},
+  {id:17, q:"Para retornar o número de linhas de uma tabela, usamos:", choices:["COUNT()","COUNTROWS()","DISTINCT()","VALUES()","ROWCOUNT()"], answer:"B"},
+  {id:18, q:"Qual dessas funções é usada para buscar um valor específico em outra tabela?", choices:["RELATEDTABLE()","LOOKUPVALUE()","SELECTCOLUMNS()","VALUES()","SEARCH()"], answer:"B"},
+  {id:19, q:"A função VALUES() retorna:", choices:["Todos os valores possíveis de uma tabela","Todos os valores únicos de uma coluna","A soma de valores distintos","As linhas filtradas","O número total de registros"], answer:"B"},
+  {id:20, q:"O que a função IF() faz?", choices:["Cria uma coluna de texto","Avalia uma condição e retorna um valor se verdadeiro e outro se falso","Conta linhas","Altera tipo de dado","Gera uma tabela de condições"], answer:"B"},
+  {id:21, q:"Qual função iteradora avalia uma expressão para cada linha de uma tabela e retorna uma tabela ou escalar?", choices:["SUM()","SUMX()","AVERAGE()","FILTER()","COUNT()"], answer:"B"},
+  {id:22, q:"EARLIER() é usada para:", choices:["Remover filtros","Referenciar um valor da mesma coluna em um contexto anterior de linha (usada em colunas calculadas)","Calcular média móvel","Converter tipos","Ordenar tabelas"], answer:"B"},
+  {id:23, q:"Qual função retorna a primeira data de um contexto de filtro?", choices:["FIRSTDATE()","MIN()","STARTOFMONTH()","EARLIEST()","TOPDATE()"], answer:"A"},
+  {id:24, q:"Qual função é adequada para criar uma coluna com valores baseados em outras colunas (linha a linha)?", choices:["CALCULATE()","ADDCOLUMNS()","SUMMARIZE()","VALUES()","ALL()"], answer:"B"},
+  {id:25, q:"Qual função DAX pode unir colunas em uma única tabela resultante?", choices:["CONCATENATEX()","UNION()","MERGE()","JOIN()","APPEND()"], answer:"B"},
+  {id:26, q:"CONCATENATEX() é usada para:", choices:["Concatenar strings de toda uma coluna com separador, possivelmente aplicando expressão por linha","Concatenar duas tabelas","Concatenar números com textos","Unir relacionamentos","Converter números em texto"], answer:"A"},
+  {id:27, q:"Qual função retorna uma tabela com as colunas especificadas?", choices:["SELECTCOLUMNS()","SUMMARIZECOLUMNS()","COLUMNS()","PROJECT()","FILTER()"], answer:"A"},
+  {id:28, q:"SUMMARIZE() serve para:", choices:["Resumo de coluna única","Criar uma tabela agregada por grupos de coluna(s) ✅","Substituir SELECTCOLUMNS()","Ordenar resultados","Eliminar duplicatas"], answer:"B"},
+  {id:29, q:"Qual função é mais apropriada para agregar com contexto e evitando problemas de desempenho em alguns casos: SUMMARIZE() ou SUMMARIZECOLUMNS()?", choices:["SUMMARIZE() sempre melhor","SUMMARIZECOLUMNS() geralmente é mais eficiente","Ambas são iguais","Nenhuma das duas","SUMMARIZECOLUMNS() não existe"], answer:"B"},
+  {id:30, q:"Qual função retorna verdadeiros/falsos aplicando uma expressão a cada linha de uma tabela?", choices:["CALCULATE()","FILTER()","ROW()","IF()","SWITCH()"], answer:"B"},
+  {id:31, q:"SAMEPERIODLASTYEAR() é usada para:", choices:["Subtrair datas","Trazer o mesmo período do ano anterior para time intelligence","Somar períodos","Converter fuso horário","Agrupar por ano"], answer:"B"},
+  {id:32, q:"DATEADD() ao ser usada com -1 mês, retorna:", choices:["Meses acumulados","A mesma data um mês antes no calendário","A última data do mês anterior","Erro","Nada"], answer:"B"},
+  {id:33, q:"Qual função é usada para retornar a soma de uma expressão aplicada a uma tabela (iteradora)?", choices:["SUM()","SUMX()","SUMMARIZE()","SUMIF()","SUMALL()"], answer:"B"},
+  {id:34, q:"Qual função retira o contexto de filtro de uma coluna específica (mas mantém os outros filtros)?", choices:["ALL()","REMOVEFILTERS()","ALLSELECTED()","ALLEXCEPT()","KEEPFILTERS()"], answer:"D"},
+  {id:35, q:"ALLSELECTED() é útil para:", choices:["Remover todos os filtros da página","Considerar filtros selecionados no visual, útil para medidas em visuais com slicers","Ignorar filtros de relatório","Aplicar todos os filtros","Quebrar relações"], answer:"B"},
+  {id:36, q:"Qual função retorna as colunas especificadas em forma de tabela e pode ser usada em ADDCOLUMNS()?", choices:["VALUES()","SELECTCOLUMNS()","PROJECT()","COLUMNS()","SHOWCOLUMNS()"], answer:"B"},
+  {id:37, q:"CALCULATE( [Measure], FILTER( ALL(Table), condition ) ) é um padrão usado para:", choices:["Criar colunas estáticas","Ignorar total da tabela","Criar medidas com filtros modificados (alterar contexto)","Remover relacionamentos","Exportar dados"], answer:"C"},
+  {id:38, q:"KEEPFILTERS() serve para:", choices:["Excluir filtros","Preservar filtros existentes ao usar CALCULATE()","Aplicar filtros padrão","Somar filtros","Contar filtros"], answer:"B"},
+  {id:39, q:"Qual função retorna a última data no contexto atual de filtro?", choices:["LASTDATE()","MAX()","ENDOFMONTH()","NEXTDAY()","LATEST()"], answer:"A"},
+  {id:40, q:"EARLIEST vs EARLIER — qual é usada em DAX moderno para evitar problemas de escopo?", choices:["EARLIEST() é padrão moderno","EARLIER() é a função histórica; ambos existem, mas EARLIER() é comum em colunas calculadas","Nenhuma existe","EARLIER() é somente em medidas","EARLIEST() substitui ALL()"], answer:"B"},
+  {id:41, q:"Qual função retorna o número de valores distintos em uma coluna?", choices:["COUNT()","COUNTROWS()","DISTINCTCOUNT()","COUNTBLANK()","COUNTX()"], answer:"C"},
+  {id:42, q:"Qual das opções é verdade sobre medidas (measures) em DAX?", choices:["Medidas são armazenadas fisicamente como colunas na tabela","Medidas são cálculos avaliados em tempo de consulta e dependem do contexto","Medidas não aceitam funções iteradoras","Medidas sempre retornam tabela","Medidas são independentes de filtros"], answer:"B"},
+  {id:43, q:"Qual função é usada para converter texto em data (quando possível)?", choices:["DATEVALUE()","VALUE()","FORMAT()","TODAY()","CONVERT()"], answer:"A"},
+  {id:44, q:"Qual função DAX é usada para tratar valores nulos (BLANK) e substituí-los por outro valor?", choices:["IFBLANK()","COALESCE()","ISBLANK()","REPLACEBLANK()","NZ()"], answer:"B"},
+  {id:45, q:"ISBLANK() retorna:", choices:["Verdadeiro se valor for nulo (BLANK)","Valor zero","Erro","Verdadeiro se valor for zero","Texto padrão"], answer:"A"},
+  {id:46, q:"Qual função converte texto para número quando possível?", choices:["FORMAT()","VALUE()","CONVERT()","TOINT()","NUM()"], answer:"B"},
+  {id:47, q:"Qual função retorna uma tabela com uma única linha (útil em combinações)?", choices:["ROW()","SINGLE()","ONE()","ONLY()","UNIT()"], answer:"A"},
+  {id:48, q:"Qual função DAX permite avaliar uma expressão em um contexto de linha específico dentro de ADDCOLUMNS ou SUMX?", choices:["CALCULATE()","EARLIER()","VAR()","THISROW()","NONE"], answer:"A"},
+  {id:49, q:"VAR em DAX é usado para:", choices:["Declarar variáveis locais dentro de uma medida ou coluna","Armazenar medidas permanentes","Criar relações","Substituir tabelas","Nada"], answer:"A"},
+  {id:50, q:"Qual função é usada para ordenar resultados de uma tabela virtual antes de alguma operação como TOPN?", choices:["ORDERBY()","SORT()","TOPN() já tem argumento de order by","RANK()","SORTBY()"], answer:"C"},
+  {id:51, q:"TOPN( n, table, expression, DESC ) retorna:", choices:["As n primeiras linhas com maior valor da expressão","As n últimas linhas","Erro","Média das top linhas","Somente colunas distintas"], answer:"A"},
+  {id:52, q:"Qual função retorna a diferença entre dois contextos de filtro (por exemplo, comparar com um período anterior)?", choices:["EXCEPT()","INTERSECT()","UNION()","DIFFERENCE()","SUBTRACT()"], answer:"A"},
+  {id:53, q:"INTERSECT() faz:", choices:["União de tabelas","Interseção entre tabelas (linhas iguais nas duas)","Subtrai colunas","Combina colunas","Ordena tabelas"], answer:"B"},
+  {id:54, q:"Qual função transforma uma tabela em uma tabela agregada por colunas especificadas e permite medidas agregadas?", choices:["GROUPBY()","SUMMARIZE()","SUMMARIZECOLUMNS()","ALL()","GROUP()"], answer:"C"},
+  {id:55, q:"GROUPBY() difere de SUMMARIZE() porque:", choices:["GROUPBY() permite colunas calculadas com funções de agregação definidas explicitamente","GROUPBY() é apenas para texto","SUMMARIZE() não existe","GROUPBY() não agrupa","Nenhuma das anteriores"], answer:"A"},
+  {id:56, q:"Qual função retorna a posição (rank) de um valor entre um conjunto ordenado?", choices:["RANKX()","RANK()","RANK.EQ()","POSITION()","INDEX()"], answer:"A"},
+  {id:57, q:"Qual função DAX é utilizada para comparar valores em diferentes tabelas com base em chaves e retornar um resultado único?", choices:["RELATED()","RELATE()","LOOKUPVALUE()","MATCH()","JOIN()"], answer:"C"},
+  {id:58, q:"Qual função é usada para recuperar tabelas relacionadas (todas as linhas da tabela relacionada)?", choices:["RELATED()","RELATEDTABLE()","LOOKUPTABLE()","RELATETABLE()","GETRELATED()"], answer:"B"},
+  {id:59, q:"Qual função dá suporte para cálculos que precisam 'manter' filtros aplicados por visuais em vez de substituí-los (útil em medidas de comparação)?", choices:["KEEPFILTERS()","REMOVEFILTERS()","ALL()","KEEPVISUALS()","APPLYFILTERS()"], answer:"A"},
+  {id:60, q:"Qual função é recomendada para evitar erros de divisão por zero em medidas?", choices:["SAFE_DIVIDE()","DIVIDE()","IFERROR()","TRYDIV()","CHECKDIV()"], answer:"B"},
+  {id:61, q:"Qual função retorna uma tabela de datas contíguas entre duas datas?", choices:["DATESBETWEEN()","CALENDARAUTO()","CALENDAR()","DATESINPERIOD()","DATESEQUENCE()"], answer:"A"},
+  {id:62, q:"CALENDARAUTO() cria calendário baseado em:", choices:["Ano corrente sempre","Dados do modelo (min e max date nas tabelas de data)","Parâmetro manual","Fuso horário","Idioma"], answer:"B"},
+  {id:63, q:"Qual função ajuda a criar uma tabela de datas com start e end definidos?", choices:["CALENDAR()","CALENDARAUTO()","DATESYTD()","DATESINPERIOD()","DATEADD()"], answer:"A"},
+  {id:64, q:"Qual função retorna a soma cumulativa até a data corrente em um contexto (YTD)?", choices:["TOTALYTD()","CUMULATIVE()","DATESYTD()","SAMEPERIODLASTYEAR()","RUNNINGTOTAL()"], answer:"C"},
+  {id:65, q:"Qual função retorna o total ponderado por uma expressão (por exemplo, média ponderada) usando iteração?", choices:["AVERAGEX()","SUMX() combinado com DIVIDE()","WEIGHTEDAVG()","AVERAGE()","MEDIANX()"], answer:"B"},
+  {id:66, q:"Qual função é usada para pegar apenas valores únicos de uma coluna como tabela?", choices:["UNIQUE()","VALUES()","DISTINCT()","SINGLES()","ONEVALUE()"], answer:"B"},
+  {id:67, q:"Qual função retorna verdadeiro se a tabela passada contém pelo menos uma linha?", choices:["HASONEVALUE()","HASONEFILTER()","ISINSCOPE()","CONTAINS()","ISEMPTY()"], answer:"A"},
+  {id:68, q:"Qual função retorna TRUE se a tabela ou coluna está vazia (sem linhas)?", choices:["ISEMPTY()","ISBLANK()","ISNULL()","ISZERO()","ISNONE()"], answer:"A"},
+  {id:69, q:"Qual função é usada para criar uma nova tabela que combina colunas de outras tabelas com expressão por linha?", choices:["ADDCOLUMNS()","MERGECOLUMNS()","JOIN()","COMBINE()","APPENDCOLUMNS()"], answer:"A"},
+  {id:70, q:"Qual função retorna uma tabela com as primeiras n linhas de outra tabela ordenada por uma expressão?", choices:["FIRSTN()","TOPN()","HEAD()","TAKEN()","TOP()"], answer:"B"},
+  {id:71, q:"Qual função retorna um único valor quando existe exatamente um valor no contexto e erro caso contrário?", choices:["SINGLEVALUE()","VALUES()","HASONEVALUE()","ONLYONE()","EXACTONE()"], answer:"A"},
+  {id:72, q:"Qual função pode usar contexto de filtro em colunas relacionadas sem criar uma medida complexa?", choices:["RELATED()","USERELATIONSHIP()","USEFILTERS()","RELATEDTABLE()","RELATE()"], answer:"B"},
+  {id:73, q:"USERELATIONSHIP() é usada para:", choices:["Criar um relacionamento físico","Ativar temporariamente um relacionamento inativo dentro de CALCULATE()","Remover relacionamentos","Classificar relacionamentos","Criar relações dinâmicas"], answer:"B"},
+  {id:74, q:"Qual função retorna a lista de valores no contexto visual (inclusive duplicatas) — útil para debugging?", choices:["ALL()","VALUES()","SHOWCOLUMNS()","SELECTEDVALUES()","DISPLAYVALUES()"], answer:"D"},
+  {id:75, q:"SELECTEDVALUE(column, alternate) retorna:", choices:["Sempre a soma da coluna","O valor selecionado se único, senão alternate","Todos os valores selecionados","Erro se múltiplos","Lista de valores"], answer:"B"},
+  {id:76, q:"Qual função formata um número ou data em texto conforme um padrão?", choices:["FORMAT()","TEXT()","STRING()","TOSTRING()","VALUE()"], answer:"A"},
+  {id:77, q:"Qual função é utilizada para avaliar se uma expressão é verdadeira e retornar múltiplos resultados alternados (similar a SWITCH em outras linguagens)?", choices:["IF()","SWITCH()","CHOOSE()","CASE()","TERNARY()"], answer:"B"},
+  {id:78, q:"SWITCH(TRUE(), expr1, result1, expr2, result2, ...) é um padrão usado para:", choices:["Avaliar condições múltiplas em medidas (equivalente a múltiplos IFs)","Ordenar tabelas","Criar relações","Somar valores","Filtrar tabelas"], answer:"A"},
+  {id:79, q:"Qual função retorna a contagem de linhas que satisfaçam uma condição (quando usada com FILTER)?", choices:["COUNTROWS(FILTER(...))","COUNTIF()","COUNTVALUE()","COUNTX()","COUNTROWS()"], answer:"A"},
+  {id:80, q:"Qual função retorna o valor mínimo de uma coluna?", choices:["MIN()","MINX()","LOWEST()","SMALLEST()","FIRST()"], answer:"A"},
+  {id:81, q:"MINX() difere de MIN() porque:", choices:["MINX() permite avaliar uma expressão por linha antes de determinar o mínimo","MIN() não existe","MINX() é somente para datas","MIN() é iterador","MINX() sempre retorna BLANK"], answer:"A"},
+  {id:82, q:"Qual função ajuda a identificar o número de itens em um contexto de filtro que correspondem a uma expressão booleana?", choices:["CALCULATE(COUNTROWS(Table), condition)","COUNTIF()","FILTERCOUNT()","COUNTX()","SUMX()"], answer:"A"},
+  {id:83, q:"Qual das funções abaixo retorna a diferença de dias entre duas datas em DAX?", choices:["DATEDIFF()","DIFFDATE()","DAYDIFF()","TIMEDELTA()","DATEDIFFEX()"], answer:"A"},
+  {id:84, q:"DATEDIFF(StartDate, EndDate, DAY) retorna:", choices:["Número de meses","Número de dias entre as datas","Hora do dia","Somente ano","Erro"], answer:"B"},
+  {id:85, q:"Qual função retorna a soma de uma coluna ignorando filtros aplicados no relatório? (removendo filtros)", choices:["SUM()","CALCULATE(SUM(...), ALL(Table))","SUMX()","TOTAL()","SUMALL()"], answer:"B"},
+  {id:86, q:"Ao escrever medidas é recomendado usar variáveis (VAR) para:", choices:["Melhorar legibilidade e performance evitando cálculos repetidos","Evitar uso de FILTER()","Substituir medidas","Evitar relacionamentos","Nada"], answer:"A"},
+  {id:87, q:"Qual função pode ser usada para substituir SELECT DISTINCT em certos cenários e retornar uma tabela?", choices:["DISTINCT()","VALUES()","UNIQUE()","ALL()","SINGLE()"], answer:"A"},
+  {id:88, q:"Qual função pode ser usada para calcular uma medida de conversão de moeda que dependa de data (taxa histórica)?", choices:["LOOKUPVALUE() para buscar taxa por data","MAX()","CONVERTCURRENCY()","SWITCH()","RELATEDTABLE()"], answer:"A"},
+  {id:89, q:"Qual função é frequentemente usada para debugging em medidas durante desenvolvimento para ver qual é o resultado intermediário (retorna tabela/valor dependendo do uso)?", choices:["EVALUATE()","RETURN()","VAR + RETURN + measure evaluation","NONE","DEBUG()"], answer:"C"},
+  {id:90, q:"Qual função retorna a soma de valores em uma coluna, mas com comportamento de contexto de filtro alterado?", choices:["SUMX()","CALCULATE(SUM(...), filter)","SUM()","SUMMARIZE()","TOTALYTD()"], answer:"B"},
+  {id:91, q:"Qual função cria uma tabela contendo pares chave-valor (útil em JOINs virtuais) — por exemplo, para criar uma pequena lookup temporária?", choices:["DATATABLE()","TABLE()","KEYVALUE()","PAIR()","LOOKUPTABLE()"], answer:"A"},
+  {id:92, q:"DATATABLE() exige que você:", choices:["Declare o esquema e os valores na própria expressão","Tenha uma tabela física","Use VARS","Use somente números","Use somente datas"], answer:"A"},
+  {id:93, q:"Qual função retorna TRUE se existe exatamente um valor em uma coluna no contexto atual?", choices:["HASONEVALUE()","HASONEFILTER()","ISONE()","ONEVALUE()","SINGLE()"], answer:"A"},
+  {id:94, q:"Qual opção é verdade sobre performance em DAX?", choices:["Evitar iteradores em grandes tabelas; preferir agregações nativas quando possível","Iteradores sempre são mais rápidos","Usar EARLIER() para otimização","Usar sempre SUMX() em vez de SUM()","Nenhuma"], answer:"A"},
+  {id:95, q:"Qual função combina duas tabelas verticalmente (mesmas colunas)?", choices:["UNION()","INTERSECT()","JOIN()","MERGE()","APPEND()"], answer:"A"},
+  {id:96, q:"Qual função retorna todas as combinações de valores entre duas tabelas (produto cartesiano) de colunas especificadas?", choices:["CROSSJOIN()","UNION()","PRODUCT()","COMBINE()","CARTESIAN()"], answer:"A"},
+  {id:97, q:"Qual função pode ser usada para contar quantos valores não nulos existem em uma coluna?", choices:["COUNTBLANK()","COUNTA()","COUNTX(FILTER(...,NOT ISBLANK()))","COUNT()","COUNTROWS()"], answer:"C"},
+  {id:98, q:"Qual função é usada para retornar o total de uma expressão em todo o conjunto de dados sem filtros de visuais (útil para porcentagem do total)?", choices:["ALL() dentro de CALCULATE()","REMOVEFILTERS()","ALLSELECTED()","KEEPFILTERS()","VALUES()"], answer:"A"},
+  {id:99, q:"Qual função pode ser usada para mostrar um ranking com empates resolvidos por outro campo (ex: vendas desc, depois data asc)?", choices:["RANKX() com parâmetros de desempate embutidos na tabela ordenada","RANK()","TOPN()","RANKBY()","ORDERBY()"], answer:"A"},
+  {id:100, q:"Qual função retorna a soma de uma expressão aplicada a uma tabela virtual filtrada por condições complexas (ex: calcular lucro por produto somente para produtos com margem > X)?", choices:["SUMX( FILTER(Table, condition), expression )","SUM()","CALCULATE(SUM(Table[Col]))","ADDCOLUMNS()","VALUES()"], answer:"A"}
+];
+
+/* ========== Monta blocos e perguntas dinamicamente ========== */
+const form = document.getElementById('quizForm');
+
+for(let b=0;b<10;b++){
+  const blockDiv = document.createElement('div');
+  blockDiv.className = 'block';
+  const start = b*10+1, end = start+9;
+  blockDiv.innerHTML = `<h2>Bloco ${b+1} — Perguntas ${start}–${end}</h2>
+                        <div class="note">Nota Bloco ${b+1}: <span id="block${b+1}-score">__/10</span></div>
+                        <div id="block${b+1}-questions"></div>`;
+  form.appendChild(blockDiv);
+
+  const list = blockDiv.querySelector(`#block${b+1}-questions`);
+  for(let i=start;i<=end;i++){
+    const q = questions.find(x=>x.id===i);
+    const qDiv = document.createElement('div');
+    qDiv.className = 'q';
+    qDiv.innerHTML = `<strong>${i}. ${q.q}</strong><div class="choices" id="choices-${i}"></div>`;
+    list.appendChild(qDiv);
+    const choicesDiv = qDiv.querySelector(`#choices-${i}`);
+    const letters = ['A','B','C','D','E'];
+    q.choices.forEach((c, idx)=>{
+      const label = document.createElement('label');
+      label.className = 'choice';
+      label.innerHTML = `<input type='radio' name='q${i}' value='${letters[idx]}' onchange="updateProgress()" /> <span>${letters[idx]}) ${c}</span>`;
+      choicesDiv.appendChild(label);
+    });
+  }
+}
+
+/* ========== Estado e utilitários ========== */
+const answerMap = {};
+questions.forEach(q=>answerMap[q.id]=q.answer);
+
+/* Update both fills: answered progress and keep scroll fill updated separately */
+function updateProgress(){
+  const total = questions.length;
+  const answered = document.querySelectorAll('input[type=radio]:checked').length;
+  const percentAnswered = Math.round((answered/total)*100);
+  // update UI text & answer-fill width
+  document.getElementById('progress-text').innerText = `Progresso: ${answered} de ${total}`;
+  document.getElementById('answer-fill').style.width = `${percentAnswered}%`;
+  document.getElementById('badge-answer').innerText = `Respondidas: ${percentAnswered}%`;
+  // update ARIA attr
+  const progressInner = document.getElementById('progress-inner');
+  if(progressInner) progressInner.setAttribute('aria-valuenow', percentAnswered);
+}
+
+/* Scroll progress calculation using requestAnimationFrame for smoothness */
+(function setupScrollProgress(){
+  const scrollFill = document.getElementById('scroll-fill');
+  const badgeScroll = document.getElementById('badge-scroll');
+
+  function updateScroll(){
+    const doc = document.documentElement;
+    const scrollTop = window.scrollY || doc.scrollTop || document.body.scrollTop;
+    const docHeight = Math.max(
+      document.body.scrollHeight, document.documentElement.scrollHeight,
+      document.body.offsetHeight, document.documentElement.offsetHeight,
+      document.body.clientHeight, document.documentElement.clientHeight
+    );
+    const winHeight = window.innerHeight || doc.clientHeight;
+    const scrollable = Math.max(1, docHeight - winHeight);
+    const scPercent = Math.round((scrollTop / scrollable) * 100);
+    scrollFill.style.width = `${scPercent}%`;
+    badgeScroll.innerText = `Scroll: ${scPercent}%`;
+    requestAnimationFrame(updateScroll);
+  }
+  requestAnimationFrame(updateScroll);
+})();
+
+/* Calcular notas por bloco e final */
+function calculate(){
+  const output = document.getElementById('output');
+  output.innerHTML = '';
+  let totalCorrect = 0;
+
+  for(let b=0;b<10;b++){
+    const start = b*10+1, end = start+9;
+    let blockCorrect = 0;
+    for(let i=start;i<=end;i++){
+      const radios = document.getElementsByName('q'+i);
+      let chosen = null;
+      for(const r of radios) if(r.checked){ chosen = r.value; break; }
+      if(chosen && chosen === answerMap[i]) blockCorrect++;
+    }
+    totalCorrect += blockCorrect;
+    const scoreEl = document.getElementById(`block${b+1}-score`);
+    scoreEl.textContent = `${blockCorrect}/10`;
+  }
+
+  const percent = Math.round((totalCorrect/100)*100);
+  const finalEl = document.getElementById('finalResult');
+  finalEl.textContent = `Resultado Final: ${percent}%  (${totalCorrect}/100)`;
+
+  const resultsDiv = document.createElement('div');
+  resultsDiv.className = 'results';
+  resultsDiv.innerHTML = `<strong>Resumo por blocos:</strong><br>` +
+    Array.from({length:10}).map((_,i)=>{
+      const sc = document.getElementById(`block${i+1}-score`).textContent;
+      return `Bloco ${i+1}: ${sc}`;
+    }).join('<br>');
+  output.appendChild(resultsDiv);
+}
+
+/* Mostrar / ocultar gabarito */
+let shown=false;
+document.getElementById('showAnswers').addEventListener('click', ()=>{
+  if(!shown){
+    const keyDiv = document.createElement('div');
+    keyDiv.id='keyDiv';
+    keyDiv.className='answerKey';
+    keyDiv.innerHTML = '<strong>Gabarito:</strong><br>' + questions.map(q=>`${q.id}. ${q.answer}`).join(' — ');
+    document.getElementById('output').appendChild(keyDiv);
+    shown = true;
+  } else {
+    const kd = document.getElementById('keyDiv'); if(kd) kd.remove(); shown=false;
+  }
+});
+
+/* Reset / limpar */
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+  document.getElementById('output').innerHTML = '';
+  document.getElementById('finalResult').textContent = '';
+  for(let b=1;b<=10;b++){ document.getElementById(`block${b}-score`).textContent = '__/10'; }
+  updateProgress();
+});
+
+/* Atalho calcular */
+document.getElementById('calcBtn').addEventListener('click', calculate);
+
+/* Theme switcher */
+function setTheme(theme){
+  document.body.setAttribute('data-theme', theme);
+}
+/* inicializa progresso */
+updateProgress();
+
+/* ensure progress updates if user navigates with keyboard and changes radios without firing change (just in case) */
+document.addEventListener('input', (e)=> {
+  if(e.target && e.target.type === 'radio') updateProgress();
+});
+
+/* Optional: when user scrolls, ensure "scroll-based" badge updates immediately (already via rAF) */
+/* Accessibility: allow keyboard focus style for choices */
+document.addEventListener('keydown', function(e){
+  if(e.key === "ArrowDown" || e.key === "ArrowUp"){
+    // no-op but reserved for future keyboard features
+  }
+});
+
+</script>
+</body>
+</html>
